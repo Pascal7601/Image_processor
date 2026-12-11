@@ -1,0 +1,72 @@
+[
+  {
+    "key": "WB-01",
+    "title": "[WB-01] Repository foundation and integration",
+    "bodyFile": "docs/issues/WB-01.md",
+    "owner": "M1",
+    "reviewer": "M10"
+  },
+  {
+    "key": "WB-02",
+    "title": "[WB-02] Responsive workbench interface",
+    "bodyFile": "docs/issues/WB-02.md",
+    "owner": "M2",
+    "reviewer": "M3"
+  },
+  {
+    "key": "WB-03",
+    "title": "[WB-03] Image loading, state, reset and PNG export",
+    "bodyFile": "docs/issues/WB-03.md",
+    "owner": "M3",
+    "reviewer": "M2"
+  },
+  {
+    "key": "WB-04",
+    "title": "[WB-04] Grayscale and thresholding",
+    "bodyFile": "docs/issues/WB-04.md",
+    "owner": "M4",
+    "reviewer": "M5"
+  },
+  {
+    "key": "WB-05",
+    "title": "[WB-05] Brightness and contrast",
+    "bodyFile": "docs/issues/WB-05.md",
+    "owner": "M5",
+    "reviewer": "M4"
+  },
+  {
+    "key": "WB-06",
+    "title": "[WB-06] Convolution engine and Gaussian blur",
+    "bodyFile": "docs/issues/WB-06.md",
+    "owner": "M6",
+    "reviewer": "M7"
+  },
+  {
+    "key": "WB-07",
+    "title": "[WB-07] Sharpening filter",
+    "bodyFile": "docs/issues/WB-07.md",
+    "owner": "M7",
+    "reviewer": "M6"
+  },
+  {
+    "key": "WB-08",
+    "title": "[WB-08] Sobel edge detection",
+    "bodyFile": "docs/issues/WB-08.md",
+    "owner": "M8",
+    "reviewer": "M6"
+  },
+  {
+    "key": "WB-09",
+    "title": "[WB-09] Histogram analysis and equalisation",
+    "bodyFile": "docs/issues/WB-09.md",
+    "owner": "M9",
+    "reviewer": "M8"
+  },
+  {
+    "key": "WB-10",
+    "title": "[WB-10] Pixel inspector, fixtures and release verification",
+    "bodyFile": "docs/issues/WB-10.md",
+    "owner": "M10",
+    "reviewer": "M1"
+  }
+]

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Processing Workbench</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header><p>COMPUTER GRAPHICS / QUESTION 08</p><h1>Image Processing Workbench</h1><p>Development starter · v0.1.0</p></header>
+  <main>
+    <section class="toolbar" aria-label="Image controls">
+      <label for="image-input">Load image</label><input id="image-input" type="file" accept="image/png,image/jpeg" disabled>
+      <button id="sample" disabled>Sample</button><button id="reset" disabled>Reset</button><button id="export" disabled>Export PNG</button>
+      <label for="operation">Operation</label><select id="operation" disabled><option>Choose an operation</option><option>Grayscale</option><option>Threshold</option><option>Brightness</option><option>Contrast</option><option>Gaussian blur</option><option>Sharpen</option><option>Sobel edges</option><option>Histogram equalisation</option></select>
+      <div id="parameters"></div><button id="apply" disabled>Apply</button>
+    </section>
+    <section class="comparison" aria-label="Image comparison">
+      <article><h2>Original</h2><canvas id="original" width="320" height="200" aria-label="Original image"></canvas><p id="original-pixel">Pixel: —</p><canvas id="original-histogram" width="256" height="100" aria-label="Original histogram"></canvas></article>
+      <article><h2>Processed</h2><canvas id="processed" width="320" height="200" aria-label="Processed image"></canvas><p id="processed-pixel">Pixel: —</p><canvas id="processed-histogram" width="256" height="100" aria-label="Processed histogram"></canvas></article>
+    </section>
+    <p id="status" role="status">Loading starter…</p>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

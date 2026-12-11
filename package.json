@@ -1,0 +1,14 @@
+{
+  "name": "image-processing-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check-syntax.mjs",
+    "start": "python -m http.server 8000 --bind 127.0.0.1",
+    "issues:preview": "node scripts/create-issues.mjs",
+    "issues:create": "node scripts/create-issues.mjs --apply"
+  }
+}

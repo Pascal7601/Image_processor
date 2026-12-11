@@ -1,0 +1,62 @@
+/* Minimal starter layout. WB-02 owns the final interface. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  background: #f4f6f8;
+  color: #182735;
+}
+header {
+  background: #172e45;
+  color: white;
+  padding: 1.5rem max(1rem, calc((100vw - 1100px) / 2));
+}
+header p,
+header h1 {
+  margin: 0.3rem 0;
+}
+main {
+  max-width: 1140px;
+  margin: auto;
+  padding: 1rem;
+}
+.toolbar,
+article {
+  border: 1px solid #cbd5df;
+  background: white;
+  padding: 1rem;
+  border-radius: 0.5rem;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #edf0f3;
+  border: 1px solid #cbd5df;
+}
+button,
+select,
+input {
+  font: inherit;
+}
+@media (max-width: 700px) {
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+}
