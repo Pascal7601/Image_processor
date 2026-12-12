@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WB-10 pixel inspector check</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Pixel inspector check</h1>
+    <label for="sample">Demo image</label>
+    <select id="sample">
+      <option>edges</option><option>noise</option><option>low-contrast</option>
+    </select>
+    <canvas id="view" width="320" height="200"></canvas>
+    <p id="readout" role="status">Pixel: —</p>
+  </main>
+  <script type="module">
+    import { attachPixelInspector } from '../../src/pixel-inspector.js';
+    const canvas = document.querySelector('#view');
+    const select = document.querySelector('#sample');
+    let current = null;
+    const inspector = attachPixelInspector(canvas, document.querySelector('#readout'), () => current);
+    async function load() {
+      current = null;
+      inspector.clear();
+      const picture = new Image();
+      picture.src = `../../assets/${select.value}.png`;
+      await picture.decode();
+      canvas.width = picture.naturalWidth;
+      canvas.height = picture.naturalHeight;
+      const context = canvas.getContext('2d');
+      context.drawImage(picture, 0, 0);
+      current = context.getImageData(0, 0, canvas.width, canvas.height);
+    }
+    select.addEventListener('change', load);
+    load();
+  </script>
+</body>
+</html>
