@@ -1,23 +1,28 @@
-// WB-05: implement the agreed contract in docs/architecture.md.
-import { cloneImage } from '../core/buffer.js';
-import { clampByte } from '../core/pixels.js';
+// WB-05: Brightness and contrast operations.
+
+import { cloneImage } from "../core/buffer.js";
+import { clampByte } from "../core/pixels.js";
 
 /**
- * Adjusts image brightness.
- * @param {object} image - Original image.
- * @param {number} amount - Brightness adjustment (-100 to +100).
- * @returns {object} A new adjusted image.
+ * Adjust image brightness by adding an amount to each RGB channel.
+ * Preserves the original image and alpha channel.
+ *
+ * @param {object} image - Input RGBA image buffer.
+ * @param {object} options - Brightness configuration.
+ * @returns {object} Independent processed image buffer.
  */
-export function Brightness(image, amount) {
+export function brightness(image, { amount = 0 } = {}) {
   if (!Number.isFinite(amount) || amount < -100 || amount > 100) {
-    throw new RangeError('Brightness must be between -100 and +100');
+    throw new RangeError("Brightness must be between -100 and 100");
   }
 
   const output = cloneImage(image);
 
   for (let i = 0; i < output.data.length; i += 4) {
     output.data[i] = clampByte(image.data[i] + amount);
+
     output.data[i + 1] = clampByte(image.data[i + 1] + amount);
+
     output.data[i + 2] = clampByte(image.data[i + 2] + amount);
   }
 
@@ -25,22 +30,31 @@ export function Brightness(image, amount) {
 }
 
 /**
- * Adjusts image contrast.
- * @param {object} image - Original image.
- * @param {number} factor - Contrast factor (0 to 3).
- * @returns {object} A new adjusted image.
+ * Adjust image contrast around the intensity midpoint of 128.
+ * A factor of 1 preserves the original contrast.
+ *
+ * @param {object} image - Input RGBA image buffer.
+ * @param {object} options - Contrast configuration.
+ * @returns {object} Independent processed image buffer.
  */
-export function Contrast(image, factor) {
+export function contrast(image, { factor = 1 } = {}) {
   if (!Number.isFinite(factor) || factor < 0 || factor > 3) {
-    throw new RangeError('Contrast factor must be between 0 and 3');
+    throw new RangeError("Contrast factor must be between 0 and 3");
   }
 
   const output = cloneImage(image);
+  const pivot = 128;
 
   for (let i = 0; i < output.data.length; i += 4) {
-    output.data[i] = clampByte(128 + (image.data[i] - 128) * factor);
-    output.data[i + 1] = clampByte(128 + (image.data[i + 1] - 128) * factor);
-    output.data[i + 2] = clampByte(128 + (image.data[i + 2] - 128) * factor);
+    output.data[i] = clampByte(pivot + (image.data[i] - pivot) * factor);
+
+    output.data[i + 1] = clampByte(
+      pivot + (image.data[i + 1] - pivot) * factor,
+    );
+
+    output.data[i + 2] = clampByte(
+      pivot + (image.data[i + 2] - pivot) * factor,
+    );
   }
 
   return output;
