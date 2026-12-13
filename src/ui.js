@@ -1,208 +1,468 @@
-// WB-02: operation controls, status feedback and control state.
-// Exports follow docs/architecture.md: bindUI, setStatus, setReady (plus setInfo).
+// WB-02: Operation controls, status feedback and control state.
 
 const OPERATIONS = {
-  grayscale: { label: 'Grayscale', params: [] },
+  grayscale: {
+    label: "Grayscale",
+    params: [],
+  },
+
   threshold: {
-    label: 'Threshold',
-    params: [{ key: 'threshold', label: 'Threshold', min: 0, max: 255, step: 1, value: 128, integer: true }],
+    label: "Threshold",
+    params: [
+      {
+        key: "threshold",
+        label: "Threshold",
+        min: 0,
+        max: 255,
+        step: 1,
+        value: 128,
+        integer: true,
+      },
+    ],
   },
+
   brightness: {
-    label: 'Brightness',
-    params: [{ key: 'amount', label: 'Amount', min: -100, max: 100, step: 1, value: 0 }],
+    label: "Brightness",
+    params: [
+      {
+        key: "amount",
+        label: "Amount",
+        min: -100,
+        max: 100,
+        step: 1,
+        value: 0,
+      },
+    ],
   },
+
   contrast: {
-    label: 'Contrast',
-    params: [{ key: 'factor', label: 'Factor', min: 0, max: 3, step: 0.1, value: 1 }],
+    label: "Contrast",
+    params: [
+      {
+        key: "factor",
+        label: "Factor",
+        min: 0,
+        max: 3,
+        step: 0.1,
+        value: 1,
+      },
+    ],
   },
+
   gaussianBlur: {
-    label: 'Gaussian blur',
+    label: "Gaussian blur",
     params: [],
-    kernel: { weights: [1, 2, 1, 2, 4, 2, 1, 2, 1], divisor: 16 },
+    kernel: {
+      weights: [1, 2, 1, 2, 4, 2, 1, 2, 1],
+      divisor: 16,
+    },
   },
+
   sharpen: {
-    label: 'Sharpen',
+    label: "Sharpen",
     params: [],
-    // TODO: confirm these numbers with M7 (owner of sharpen.js).
-    kernel: { weights: [0, -1, 0, -1, 5, -1, 0, -1, 0], divisor: 1 },
+    kernel: {
+      weights: [0, -1, 0, -1, 5, -1, 0, -1, 0],
+      divisor: 1,
+    },
   },
-  sobel: { label: 'Sobel edges', params: [] },
-  equalize: { label: 'Histogram equalisation', params: [] },
+
+  sobel: {
+    label: "Sobel edges",
+    params: [],
+  },
+
+  equalize: {
+    label: "Histogram equalisation",
+    params: [],
+  },
 };
 
-const state = { ready: false, busy: false };
-const info = { width: null, height: null, elapsedMs: null };
+const state = {
+  ready: false,
+  busy: false,
+};
+
+const info = {
+  width: null,
+  height: null,
+  elapsedMs: null,
+};
+
 let callbacks = {};
+let available = new Set();
+let binding;
 
 const $ = (id) => document.getElementById(id);
 
+const hasHandler = (name) => typeof callbacks[name] === "function";
+
+const selectedOperation = () => {
+  const id = $("operation").value;
+
+  return available.has(id) ? OPERATIONS[id] : null;
+};
+
+// ========================================
+// Status and application information
+// ========================================
+
 export function setStatus(message, isError = false) {
-  const el = $('status');
-  if (!el) return;
+  const el = $("status");
+
   el.textContent = isError ? `Error: ${message}` : message;
-  el.classList.toggle('error', isError);
+
+  el.classList.toggle("error", isError);
 }
 
 export function setReady(flag) {
   state.ready = Boolean(flag);
+
   updateControls();
 }
 
 export function setInfo({ width, height, elapsedMs } = {}) {
-  if (width !== undefined) info.width = width;
-  if (height !== undefined) info.height = height;
-  if (elapsedMs !== undefined) info.elapsedMs = elapsedMs;
-  renderInfo();
+  if (width !== undefined) {
+    info.width = width;
+  }
+
+  if (height !== undefined) {
+    info.height = height;
+  }
+
+  if (elapsedMs !== undefined) {
+    info.elapsedMs = elapsedMs;
+  }
+
+  const size =
+    info.width && info.height ? `${info.width}×${info.height} px` : "—";
+
+  const time = info.elapsedMs == null ? "—" : `${info.elapsedMs.toFixed(1)} ms`;
+
+  $("info").textContent = `Size: ${size} · Time: ${time}`;
 }
 
-function renderInfo() {
-  const el = $('info');
-  if (!el) return;
-  const size = info.width && info.height ? `${info.width}×${info.height} px` : '—';
-  const time = info.elapsedMs == null ? '—' : `${info.elapsedMs.toFixed(1)} ms`;
-  el.textContent = `Size: ${size} · Time: ${time}`;
-}
+// ========================================
+// Control availability
+// ========================================
 
 function updateControls() {
-  const hasOperation = Boolean(OPERATIONS[$('operation').value]);
-  const available = state.ready && !state.busy;
-  $('operation').disabled = !available;
-  $('apply').disabled = !available || !hasOperation;
-  $('reset').disabled = !available;
-  $('export').disabled = !available;
+  const ready = state.ready && !state.busy;
+
+  const canApply = ready && hasHandler("onApply") && available.size > 0;
+
+  $("image-input").disabled = state.busy || !hasHandler("onLoad");
+
+  $("sample").disabled = state.busy || !hasHandler("onSample");
+
+  $("reset").disabled = !ready || !hasHandler("onReset");
+
+  $("export").disabled = !ready || !hasHandler("onExport");
+
+  $("operation").disabled = !canApply;
+
+  $("apply").disabled = !canApply || !selectedOperation();
+
+  for (const input of $("parameters").querySelectorAll("input")) {
+    input.disabled = !canApply;
+  }
 }
 
+// ========================================
+// Dynamic operation parameters
+// ========================================
+
 function renderParameters(def) {
-  const box = $('parameters');
+  const box = $("parameters");
+
   box.replaceChildren();
-  if (!def) return;
-  for (const p of def.params) {
-    const wrap = document.createElement('div');
-    wrap.className = 'param';
-    const label = document.createElement('label');
+
+  for (const p of def?.params ?? []) {
+    const wrap = document.createElement("div");
+
+    wrap.className = "param";
+
+    const label = document.createElement("label");
+
     label.htmlFor = `param-${p.key}`;
+
     label.textContent = `${p.label} (${p.min} to ${p.max})`;
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.id = `param-${p.key}`;
+
+    const input = document.createElement("input");
+
+    input.type = "number";
+    input.id = label.htmlFor;
     input.min = p.min;
     input.max = p.max;
     input.step = p.step;
     input.value = p.value;
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') handleApply();
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+
+        return handleApply();
+      }
     });
+
     wrap.append(label, input);
     box.append(wrap);
   }
 }
 
+// ========================================
+// Kernel visualisation
+// ========================================
+
 function renderKernel(def) {
-  const view = $('kernel-view');
+  const view = $("kernel-view");
+
   view.replaceChildren();
-  if (!def || !def.kernel) {
-    view.hidden = true;
-    return;
-  }
+
+  view.hidden = !def?.kernel;
+
+  if (!def?.kernel) return;
+
   const { weights, divisor } = def.kernel;
-  const grid = document.createElement('div');
-  grid.className = 'kernel-grid';
-  grid.setAttribute('role', 'img');
-  grid.setAttribute('aria-label', `${def.label} kernel: ${weights.join(', ')}, divisor ${divisor}`);
-  for (const w of weights) {
-    const cell = document.createElement('span');
-    cell.textContent = String(w);
+
+  const grid = document.createElement("div");
+
+  grid.className = "kernel-grid";
+
+  grid.setAttribute("role", "img");
+
+  grid.setAttribute(
+    "aria-label",
+    `${def.label} kernel: ${weights.join(", ")}, divisor ${divisor}`,
+  );
+
+  for (const weight of weights) {
+    const cell = document.createElement("span");
+
+    cell.textContent = String(weight);
+
     grid.append(cell);
   }
-  const note = document.createElement('span');
+
+  const note = document.createElement("span");
+
   note.textContent = `÷ ${divisor}`;
+
   view.append(grid, note);
-  view.hidden = false;
 }
+
+// ========================================
+// Parameter validation
+// ========================================
 
 function readOptions(def) {
   const options = {};
+
   for (const p of def.params) {
     const raw = $(`param-${p.key}`).value.trim();
+
     const value = Number(raw);
-    if (raw === '' || !Number.isFinite(value)) throw new Error(`${p.label} must be a number.`);
-    if (value < p.min || value > p.max) throw new Error(`${p.label} must be between ${p.min} and ${p.max}.`);
-    if (p.integer && !Number.isInteger(value)) throw new Error(`${p.label} must be a whole number.`);
+
+    if (raw === "" || !Number.isFinite(value)) {
+      throw new Error(`${p.label} must be a number.`);
+    }
+
+    if (value < p.min || value > p.max) {
+      throw new Error(`${p.label} must be between ${p.min} and ${p.max}.`);
+    }
+
+    if (p.integer && !Number.isInteger(value)) {
+      throw new Error(`${p.label} must be a whole number.`);
+    }
+
     options[p.key] = value;
   }
+
   return options;
 }
 
-async function run(name, ...args) {
-  if (typeof callbacks[name] !== 'function') {
-    throw new Error(`${name} is not connected yet.`);
+// ========================================
+// Shared asynchronous action handler
+// ========================================
+
+async function runAction(
+  name,
+  args,
+  {
+    pending,
+    success,
+    requiresImage = false,
+    clearTiming = false,
+    measure = false,
+  },
+) {
+  if (state.busy || !hasHandler(name) || (requiresImage && !state.ready)) {
+    return;
   }
-  return callbacks[name](...args);
+
+  state.busy = true;
+
+  updateControls();
+  setStatus(pending);
+
+  const start = performance.now();
+
+  try {
+    await callbacks[name](...args);
+
+    if (measure) {
+      setInfo({
+        elapsedMs: performance.now() - start,
+      });
+    } else if (clearTiming) {
+      setInfo({
+        elapsedMs: null,
+      });
+    }
+
+    setStatus(success);
+  } catch (error) {
+    setStatus(error?.message || String(error), true);
+  } finally {
+    state.busy = false;
+
+    updateControls();
+  }
 }
 
-async function handleApply() {
-  const id = $('operation').value;
-  const def = OPERATIONS[id];
-  if (!def || !state.ready || state.busy) return;
+// ========================================
+// Apply image-processing operation
+// ========================================
+
+function handleApply() {
+  const id = $("operation").value;
+
+  const def = selectedOperation();
+
+  if (!def || !state.ready || state.busy || !hasHandler("onApply")) {
+    return;
+  }
+
   let options;
+
   try {
     options = readOptions(def);
   } catch (error) {
     setStatus(error.message, true);
+
     return;
   }
-  state.busy = true;
-  updateControls();
-  const start = performance.now();
-  try {
-    await run('onApply', id, options);
-    setInfo({ elapsedMs: performance.now() - start });
-    setStatus(`${def.label} applied.`);
-  } catch (error) {
-    setStatus(error.message || 'The operation failed.', true);
-  } finally {
-    state.busy = false;
-    updateControls();
-  }
+
+  return runAction("onApply", [id, options], {
+    pending: `Applying ${def.label}…`,
+    success: `${def.label} applied.`,
+    requiresImage: true,
+    measure: true,
+  });
 }
 
-async function guarded(name, ...args) {
-  try {
-    await run(name, ...args);
-  } catch (error) {
-    setStatus(error.message || 'Something went wrong.', true);
-  }
-}
+// ========================================
+// Bind application callbacks
+// ========================================
 
-export function bindUI(handlers = {}) {
+export function bindUI(
+  handlers = {},
+  { availableOperations = Object.keys(OPERATIONS) } = {},
+) {
+  if (state.busy) {
+    throw new Error("Cannot rebind UI during an operation.");
+  }
+
+  // Remove previously registered event listeners.
+  binding?.abort();
+
+  binding = new AbortController();
+
+  const listen = (id, event, fn) =>
+    $(id).addEventListener(event, fn, {
+      signal: binding.signal,
+    });
+
   callbacks = handlers;
 
-  const fileInput = $('image-input');
-  fileInput.disabled = false;
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files && fileInput.files[0];
+  state.ready = false;
+
+  available = new Set(
+    availableOperations.filter((id) => Object.hasOwn(OPERATIONS, id)),
+  );
+
+  for (const option of $("operation").options) {
+    option.disabled = option.value !== "" && !available.has(option.value);
+  }
+
+  $("operation").value = "";
+
+  // Load local image.
+  listen("image-input", "change", () => {
+    const input = $("image-input");
+
+    const file = input.files?.[0];
+
+    input.value = "";
+
     if (!file) return;
-    setStatus(`Loading ${file.name}…`);
-    await guarded('onLoad', file);
-    fileInput.value = '';
+
+    return runAction("onLoad", [file], {
+      pending: `Loading ${file.name}…`,
+      success: "Image loaded.",
+      clearTiming: true,
+    });
   });
 
-  $('sample').disabled = false;
-  $('sample').addEventListener('click', () => guarded('onSample'));
-  $('reset').addEventListener('click', async () => {
-    await guarded('onReset');
-    setInfo({ elapsedMs: null });
-  });
-  $('export').addEventListener('click', () => guarded('onExport'));
-  $('apply').addEventListener('click', handleApply);
+  // Load sample image.
+  listen("sample", "click", () =>
+    runAction("onSample", [], {
+      pending: "Loading sample…",
+      success: "Sample loaded.",
+      clearTiming: true,
+    }),
+  );
 
-  $('operation').addEventListener('change', () => {
-    const def = OPERATIONS[$('operation').value];
-    renderParameters(def);
-    renderKernel(def);
+  // Reset working image.
+  listen("reset", "click", () =>
+    runAction("onReset", [], {
+      pending: "Resetting image…",
+      success: "Image reset.",
+      requiresImage: true,
+      clearTiming: true,
+    }),
+  );
+
+  // Export processed image.
+  listen("export", "click", () =>
+    runAction("onExport", [], {
+      pending: "Exporting PNG…",
+      success: "PNG exported.",
+      requiresImage: true,
+    }),
+  );
+
+  // Apply selected operation.
+  listen("apply", "click", handleApply);
+
+  // Update parameters when the operation changes.
+  listen("operation", "change", () => {
+    renderParameters(selectedOperation());
+
+    renderKernel(selectedOperation());
+
     updateControls();
   });
 
-  renderInfo();
+  renderParameters(null);
+
+  renderKernel(null);
+
+  setInfo({
+    width: null,
+    height: null,
+    elapsedMs: null,
+  });
+
   updateControls();
 }
