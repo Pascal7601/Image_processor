@@ -17,7 +17,16 @@ import { image } from "./fixtures.js";
 test("registry exposes implemented operations", () => {
   const available = getAvailableOperations();
 
-  for (const id of ["brightness", "contrast", "gaussianBlur", "sobel"]) {
+  for (const id of [
+    "grayscale",
+    "threshold",
+    "brightness",
+    "contrast",
+    "gaussianBlur",
+    "sharpen",
+    "sobel",
+    "equalize",
+  ]) {
     assert.ok(available.includes(id));
 
     assert.equal(typeof getOperation(id), "function");

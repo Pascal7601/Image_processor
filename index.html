@@ -1,40 +1,201 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Image Processing Workbench</title>
-  <link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-  <header><p>COMPUTER GRAPHICS / QUESTION 08</p><h1>Image Processing Workbench</h1><p>Development starter · v0.1.0</p></header>
-  <main>
-    <section class="toolbar" aria-label="Image controls">
-      <label for="image-input">Load image</label><input id="image-input" type="file" accept="image/png,image/jpeg" disabled>
-      <button id="sample" type="button" disabled>Sample</button><button id="reset" type="button" disabled>Reset</button><button id="export" type="button" disabled>Export PNG</button>
-      <label for="operation">Operation</label>
-      <select id="operation" aria-describedby="parameters kernel-view" disabled>
-        <option value="">Choose an operation</option>
-        <option value="grayscale">Grayscale</option>
-        <option value="threshold">Threshold</option>
-        <option value="brightness">Brightness</option>
-        <option value="contrast">Contrast</option>
-        <option value="gaussianBlur">Gaussian blur</option>
-        <option value="sharpen">Sharpen</option>
-        <option value="sobel">Sobel edges</option>
-        <option value="equalize">Histogram equalisation</option>
-      </select>
-      <div id="parameters"></div>
-      <div id="kernel-view" hidden></div>
-      <button id="apply" type="button" disabled>Apply</button>
-    </section>
-    <section class="comparison" aria-label="Image comparison">
-      <article><h2>Original</h2><canvas id="original" width="320" height="200" aria-label="Original image"></canvas><p id="original-pixel">Pixel: —</p><canvas id="original-histogram" width="256" height="100" aria-label="Original histogram"></canvas></article>
-      <article><h2>Processed</h2><canvas id="processed" width="320" height="200" aria-label="Processed image"></canvas><p id="processed-pixel">Pixel: —</p><canvas id="processed-histogram" width="256" height="100" aria-label="Processed histogram"></canvas></article>
-    </section>
-    <p id="info">Size: — · Time: —</p>
-    <p id="status" role="status">Loading starter…</p>
-  </main>
-  <script type="module" src="src/app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Image Processing Workbench</title>
+
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+
+  <body>
+    <header>
+      <div class="header-content">
+        <p class="eyebrow">COMPUTER GRAPHICS / QUESTION 08</p>
+
+        <h1>Image Processing Workbench</h1>
+
+        <p class="subtitle">Digital image analysis and spatial processing</p>
+
+        <div class="header-tags">
+          <span>8 Processing Operations</span>
+          <span>RGBA Pixel Processing</span>
+          <span>Live Histograms</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="toolbar" aria-label="Image controls">
+        <div class="control-group">
+          <label for="image-input">Load image</label>
+
+          <input
+            id="image-input"
+            type="file"
+            accept="image/png,image/jpeg"
+            disabled
+          />
+        </div>
+
+        <div class="button-group">
+          <button id="sample" type="button" disabled>Sample</button>
+
+          <button id="reset" type="button" disabled>Reset</button>
+
+          <button id="export" type="button" disabled>Export PNG</button>
+        </div>
+
+        <div class="operation-group">
+          <label for="operation">Operation</label>
+
+          <select
+            id="operation"
+            aria-describedby="parameters kernel-view"
+            disabled
+          >
+            <option value="">Choose an operation</option>
+
+            <option value="grayscale">Grayscale</option>
+            <option value="threshold">Threshold</option>
+            <option value="brightness">Brightness</option>
+            <option value="contrast">Contrast</option>
+
+            <option value="gaussianBlur">Gaussian blur</option>
+
+            <option value="sharpen">Sharpen</option>
+            <option value="sobel">Sobel edges</option>
+
+            <option value="equalize">Histogram equalisation</option>
+          </select>
+
+          <div id="parameters"></div>
+
+          <div id="kernel-view" hidden></div>
+
+          <button id="apply" type="button" disabled>Apply</button>
+        </div>
+      </section>
+
+      <!-- Processing feedback -->
+
+      <section class="feedback-bar">
+        <p id="info">Size: — · Time: —</p>
+
+        <p id="status" role="status">Initialising workbench…</p>
+      </section>
+
+      <!-- Original and processed images -->
+
+      <section class="comparison" aria-label="Image comparison">
+        <!-- Original image -->
+
+        <article class="image-panel">
+          <div class="panel-heading">
+            <h2>Original Image</h2>
+            <span class="panel-tag">Source</span>
+          </div>
+
+          <div class="image-stage">
+            <canvas
+              id="original"
+              width="320"
+              height="200"
+              aria-label="Original image"
+            ></canvas>
+          </div>
+
+          <p class="pixel-readout" id="original-pixel">Pixel: —</p>
+
+          <section class="histogram-panel">
+            <h3>Original luminance histogram</h3>
+
+            <p class="chart-label">Pixel frequency</p>
+
+            <canvas
+              id="original-histogram"
+              width="512"
+              height="140"
+              aria-label="Original luminance histogram"
+            ></canvas>
+
+            <div class="histogram-axis">
+              <span>0</span>
+              <span>64</span>
+              <span>128</span>
+              <span>192</span>
+              <span>255</span>
+            </div>
+
+            <div class="histogram-caption">
+              <span>Dark</span>
+              <span>Pixel intensity</span>
+              <span>Bright</span>
+            </div>
+          </section>
+        </article>
+
+        <!-- Processed image -->
+
+        <article class="image-panel">
+          <div class="panel-heading">
+            <h2>Processed Image</h2>
+            <span class="panel-tag processed-tag"> Output </span>
+          </div>
+
+          <div class="image-stage">
+            <canvas
+              id="processed"
+              width="320"
+              height="200"
+              aria-label="Processed image"
+            ></canvas>
+          </div>
+
+          <p class="pixel-readout" id="processed-pixel">Pixel: —</p>
+
+          <section class="histogram-panel">
+            <h3>Processed luminance histogram</h3>
+
+            <p class="chart-label">Pixel frequency</p>
+
+            <canvas
+              id="processed-histogram"
+              width="512"
+              height="140"
+              aria-label="Processed luminance histogram"
+            ></canvas>
+
+            <div class="histogram-axis">
+              <span>0</span>
+              <span>64</span>
+              <span>128</span>
+              <span>192</span>
+              <span>255</span>
+            </div>
+
+            <div class="histogram-caption">
+              <span>Dark</span>
+              <span>Pixel intensity</span>
+              <span>Bright</span>
+            </div>
+          </section>
+        </article>
+      </section>
+
+      <p id="histogram-scale" class="scale-note">
+        Load an image to display its luminance distribution.
+      </p>
+
+      <footer>
+        <p>Image Processing Workbench · Computer Graphics</p>
+
+        <p>HTML5 Canvas · JavaScript · Manual Pixel Processing</p>
+      </footer>
+    </main>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
 </html>
