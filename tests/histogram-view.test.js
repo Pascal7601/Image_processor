@@ -8,6 +8,10 @@ function fakeCanvas() {
 
   const context = {
     clearRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
 
     fillRect(...args) {
       bars.push(args);
