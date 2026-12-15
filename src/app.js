@@ -1,5 +1,3 @@
-// WB-01: Application controller and system integration.
-
 import { createState } from "./state.js";
 
 import { decodeImage, renderImage, exportPNG } from "./canvas.js";
@@ -10,9 +8,11 @@ import { getOperation, getAvailableOperations } from "./operations/registry.js";
 
 import { attachPixelInspector } from "./pixel-inspector.js";
 
-// ========================================
-// Application state
-// ========================================
+import { histogram } from "./operations/histogram.js";
+
+import { renderHistogram } from "./histogram-view.js";
+
+// Application state.
 
 const state = createState();
 
@@ -21,17 +21,19 @@ const $ = (id) => document.getElementById(id);
 const originalCanvas = $("original");
 const processedCanvas = $("processed");
 
-// ========================================
-// Sample images
-// ========================================
+const originalHistogramCanvas = $("original-histogram");
+
+const processedHistogramCanvas = $("processed-histogram");
+
+let originalBins = null;
+
+// Sample images.
 
 const samples = ["edges.png", "noise.png", "low-contrast.png"];
 
 let sampleIndex = 0;
 
-// ========================================
-// Pixel inspectors
-// ========================================
+// Pixel inspectors.
 
 const inspectors = [
   attachPixelInspector(originalCanvas, $("original-pixel"), state.getOriginal),
@@ -47,35 +49,39 @@ function refreshInspectors() {
   inspectors.forEach((inspector) => inspector.refresh());
 }
 
-// ========================================
-// Image rendering
-// ========================================
+// Update original and processed histograms.
 
-function renderOriginal() {
-  const image = state.getOriginal();
+function updateHistograms(workingImage) {
+  if (!originalBins || !workingImage) {
+    return;
+  }
 
-  if (image) {
-    renderImage(originalCanvas, image);
+  const processedBins = histogram(workingImage);
+
+  const maxCount = Math.max(...originalBins, ...processedBins);
+
+  renderHistogram(originalHistogramCanvas, originalBins, maxCount);
+
+  renderHistogram(processedHistogramCanvas, processedBins, maxCount);
+
+  const scaleLabel = $("histogram-scale");
+
+  if (scaleLabel) {
+    scaleLabel.textContent = `Shared histogram scale: 0–${maxCount.toLocaleString()} pixels per bin`;
   }
 }
 
-function renderProcessed() {
-  const image = state.getWorking();
-
-  if (image) {
-    renderImage(processedCanvas, image);
-  }
-}
-
-// ========================================
-// Load image into application state
-// ========================================
+// Load validated image into application state.
 
 function loadBuffer(image) {
-  state.load(image);
+  const working = state.load(image);
 
-  renderOriginal();
-  renderProcessed();
+  renderImage(originalCanvas, image);
+  renderImage(processedCanvas, working);
+
+  originalBins = histogram(image);
+
+  updateHistograms(working);
 
   clearInspectors();
 
@@ -88,21 +94,15 @@ function loadBuffer(image) {
   setReady(true);
 }
 
-// ========================================
-// Load local image
-// ========================================
+// Load local image.
 
 async function handleLoad(file) {
-  // Decode before replacing application state.
-  // Invalid files therefore preserve the current image.
   const image = await decodeImage(file);
 
   loadBuffer(image);
 }
 
-// ========================================
-// Load sample image
-// ========================================
+// Load sample image.
 
 async function handleSample() {
   const filename = samples[sampleIndex];
@@ -121,42 +121,38 @@ async function handleSample() {
 
   await handleLoad(file);
 
-  // Advance only after successful loading.
   sampleIndex = (sampleIndex + 1) % samples.length;
 
   $("sample").title = `Next sample: ${samples[sampleIndex]}`;
 }
 
-// ========================================
-// Apply graphics operation
-// ========================================
+// Apply selected operation.
 
 function handleApply(operationId, options = {}) {
   const operation = getOperation(operationId);
 
-  // State commits only a successfully validated result.
   const result = state.apply(operation, options);
 
   renderImage(processedCanvas, result);
 
+  updateHistograms(result);
+
   refreshInspectors();
 }
 
-// ========================================
-// Reset processed image
-// ========================================
+// Reset processed image.
 
 function handleReset() {
   const restored = state.reset();
 
   renderImage(processedCanvas, restored);
 
+  updateHistograms(restored);
+
   refreshInspectors();
 }
 
-// ========================================
-// Export processed image
-// ========================================
+// Export processed image.
 
 async function handleExport() {
   if (!state.getWorking()) {
@@ -179,17 +175,13 @@ async function handleExport() {
   } finally {
     link.remove();
 
-    // Allow the browser to begin downloading
-    // before releasing the object URL.
     setTimeout(() => {
       URL.revokeObjectURL(url);
     }, 1000);
   }
 }
 
-// ========================================
-// Initialise application
-// ========================================
+// Initialise the application.
 
 function initialiseApp() {
   bindUI(
